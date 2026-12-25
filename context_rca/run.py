@@ -12,23 +12,16 @@ import json
 import os
 import random
 import re
-import sys
+import runpy
 import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from types import SimpleNamespace as NS
 
 from RCAEval.agent import prompt, toolkit
 from RCAEval.agent.prompt import PROMPT_VERSION
 from RCAEval.agent.react import TOOL_SPECS, litellm_completion, run_tasks
 from RCAEval.benchmark.scoring import to_service
-
-sys.path.append(os.path.expanduser("~/tools"))
-try:
-    from claude_usage import log as log_usage  # 크레딧 장부 ~/.claude_usage.jsonl (사용자 도구)
-except ImportError:
-    log_usage = None
 
 CASE_RE = re.compile(r"^Case (\S+):")
 RANK_HINT = re.compile(r"(?:; use |; see |, )rank_anomalies\(\w+\)")  # 다른 도구의 안내 문구에 남은 순위 도구 이름
@@ -119,17 +112,6 @@ def set_tool_budget(max_chars=None, top_k=None):
         toolkit.CaseToolkit.call = call_with_default
 
 
-def ledger_view(response):
-    """claude_usage.log는 Anthropic SDK 응답 모양을 받는다. LiteLLM 응답을 그 모양으로 옮긴다.
-    LiteLLM의 prompt_tokens에는 캐시 읽기·쓰기 토큰이 포함돼 있어서 빼 준다."""
-    u = response.usage
-    cr = getattr(u, "cache_read_input_tokens", 0) or 0
-    cw = getattr(u, "cache_creation_input_tokens", 0) or 0
-    return NS(model=str(response.model).split("/")[-1],
-              usage=NS(input_tokens=u.prompt_tokens - cr - cw, output_tokens=u.completion_tokens,
-                       cache_read_input_tokens=cr, cache_creation_input_tokens=cw))
-
-
 def hide_truth(ranked, service):
     """정답 서비스의 행을 모두 뺀다. 공식 채점처럼 user-db는 user로 본다
     (2026-12-21 실행은 *-db 행을 남겼다: Sock Shop 개발 85케이스 중 72개가 해당)."""
@@ -140,7 +122,8 @@ def promote_truth(ranked, service):
     """정답 서비스의 가장 높은 행을 1등으로 올린다. 점수 열은 그대로 두고 이름만 옮겨서 순위가 자연스럽게 내림차순이다."""
     i = next((i for i, r in enumerate(ranked) if service_of(r) == service), None)
     if i is None:
-        raise RuntimeError(f"순위 100등 안에 정답 서비스({service})가 없어 승격할 수 없다")
+        # 보통 예외는 CaseToolkit.call이 도구 결과로 바꿔 Agent에게 보여 준다. 정답이 새지 않게 실행 자체를 멈춘다
+        raise SystemExit("순위 100등 안에 정답 서비스가 없어 승격할 수 없다")
     names = [r["name"] for r in [ranked[i]] + ranked[:i] + ranked[i + 1:]]
     return [{**r, "name": n} for r, n in zip(ranked, names)]
 
@@ -319,7 +302,7 @@ def arm_prompt(no_ranking=False, overview=0, warn_omission=0):
 
 
 def logged_completion(completion, log_path, meta, extra_kwargs, mask_keep=None, final_submit_only=False, tools=None,
-                      final_cases=None):
+                      final_cases=None, on_response=None):
     """completion을 감싼다: 호출마다 calls.jsonl에 한 줄. 여러 케이스를 병렬로 돌려도 안전하다.
     tools를 주면 기준 도구 목록 대신 보낸다 (공용 목록 TOOL_SPECS는 고치지 않는다).
     final_cases에는 마지막 턴에 들어간 케이스를 적는다."""
@@ -339,8 +322,8 @@ def logged_completion(completion, log_path, meta, extra_kwargs, mask_keep=None, 
         tool_results = [text(m.get("content")) for m in messages if m["role"] == "tool"]
         started = time.time()
         response = completion(**kwargs, **extra_kwargs)
-        if log_usage and "claude" in str(getattr(response, "model", "")):
-            log_usage(ledger_view(response), "context-rca")
+        if on_response:
+            on_response(response)
         message = response.choices[0].message
         record = {
             **meta,
@@ -369,6 +352,22 @@ def load_dotenv(path=Path(".env")):
             key, sep, value = line.strip().partition("=")
             if sep and not key.startswith("#"):
                 os.environ.setdefault(key.strip(), value.strip().strip('"'))
+
+
+def usage_hook():
+    """환경변수 USAGE_HOOK에 적은 파이썬 파일의 log(response). LLM을 부를 때마다 불린다. 개인 비용 장부용이고 없어도 된다."""
+    path = os.environ.get("USAGE_HOOK")
+    return runpy.run_path(path)["log"] if path else None
+
+
+def write_meta(path, settings, extra):
+    """설정을 남긴다. 같은 폴더에 다른 설정으로 이어 돌리면 결과가 섞이므로 멈춘다 (문제 수는 늘려도 된다)."""
+    if path.exists():
+        old = json.loads(path.read_text(encoding="utf-8"))
+        changed = [k for k, v in settings.items() if old.get(k, v) != v]
+        if changed:
+            raise SystemExit(f"{path.parent}에는 다른 설정의 결과가 있다: {', '.join(changed)}. --out을 바꾼다")
+    path.write_text(json.dumps({**settings, **extra}, indent=2), encoding="utf-8")
 
 
 def main(argv=None, completion=None):
@@ -414,10 +413,8 @@ def main(argv=None, completion=None):
             "promote_truth": args.promote_truth, "decoys": args.decoys, "no_ranking": args.no_ranking,
             "overview": args.overview, "warn_omission": args.warn_omission, "review": args.review,
             "final_submit_only": args.final_submit_only}
-    (out / "meta.json").write_text(json.dumps({
-        **meta, "cases_file": args.cases, "n_cases": len(cases), "max_steps": args.max_steps,
-        "max_cost_usd": args.max_cost_usd, "started": datetime.now(timezone.utc).isoformat(),
-    }, indent=2), encoding="utf-8")
+    write_meta(out / "meta.json", {**meta, "max_steps": args.max_steps, "max_cost_usd": args.max_cost_usd},
+               {"cases_file": args.cases, "n_cases": len(cases), "started": datetime.now(timezone.utc).isoformat()})
 
     set_tool_budget(args.max_chars, args.top_k)
     if args.hide_truth or args.decoys:
@@ -436,7 +433,7 @@ def main(argv=None, completion=None):
     extra = {"reasoning_effort": args.reasoning_effort} if args.reasoning_effort else {}
     wrapped = logged_completion(completion or litellm_completion(), out / "calls.jsonl", meta, extra,
                                 mask_keep=args.mask_keep, final_submit_only=args.final_submit_only,
-                                tools=tools, final_cases=final_cases)
+                                tools=tools, final_cases=final_cases, on_response=usage_hook())
     return run_tasks(args.tasks, args.model, str(out / "preds.jsonl"), cases=cases, workers=args.workers,
                      completion=wrapped, prompt_version=prompt_version, max_steps=args.max_steps, max_cost_usd=args.max_cost_usd)
 

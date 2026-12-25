@@ -1,0 +1,12 @@
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uv run --locked pytest -q  # 가짜 LLM과 가짜 데이터만 쓴다. API 키가 필요 없다

@@ -1,11 +1,13 @@
 """API 키 없이 실행기 전체를 돌려 본다: 가짜 LLM이 도구 2개를 부르고 제출한다."""
 import json
-from pathlib import Path
 from types import SimpleNamespace as NS
 
-from context_rca.run import main
+import pytest
 
-TASKS = Path(__file__).resolve().parents[1] / "agent_tasks" / "re2-ob"
+from context_rca.run import main
+from sample import ROOT
+
+TASKS = ROOT / "re2-ob"
 
 
 def fake_completion(**kwargs):
@@ -95,6 +97,42 @@ def test_promote_truth_puts_answer_first_in_metrics_only():
     assert [r["score"] for r in new] == [r["score"] for r in old]  # 점수 열은 그대로
     assert sorted(r["name"] for r in new) == sorted(r["name"] for r in old)  # 행은 그대로, 순서만 다름
     assert after["logs"] == before["logs"]
+
+
+def test_promoting_a_missing_truth_stops_the_run_instead_of_telling_the_agent():
+    from RCAEval.agent import toolkit
+    from context_rca.run import hide_truth, promote_truth, rewrite_rankings
+    orig = toolkit.CaseToolkit.rank_anomalies
+    try:
+        rewrite_rankings(str(TASKS) + ".answers.jsonl", lambda rows, s: promote_truth(hide_truth(rows, s), s))
+        with pytest.raises(SystemExit) as stop:  # 도구 결과의 error가 되면 정답 이름이 Agent에게 샌다
+            toolkit.CaseToolkit(str(TASKS / "cases" / "re2-ob-0001")).call("rank_anomalies")
+        assert "currencyservice" not in str(stop.value)
+    finally:
+        toolkit.CaseToolkit.rank_anomalies = orig
+
+
+def test_refuses_to_mix_settings_in_one_folder(tmp_path):
+    cases = tmp_path / "cases.txt"
+    cases.write_text("re2-ob-0001\n")
+    go = lambda *extra: main(["--arm", "t", "--model", "fake/m", "--tasks", str(TASKS), "--cases", str(cases),
+                              "--out", str(tmp_path / "run"), *extra], completion=fake_completion)
+    go()
+    before = (tmp_path / "run" / "meta.json").read_text(encoding="utf-8")
+    with pytest.raises(SystemExit, match="reasoning_effort"):
+        go("--reasoning-effort", "high")
+    assert (tmp_path / "run" / "meta.json").read_text(encoding="utf-8") == before
+    go()  # 같은 설정이면 이어서 돌 수 있다
+
+
+def test_usage_hook_gets_every_response(tmp_path, monkeypatch):
+    hook, seen = tmp_path / "hook.py", tmp_path / "seen.txt"
+    hook.write_text(f"def log(r):\n    open({str(seen)!r}, 'a').write('x')\n", encoding="utf-8")
+    monkeypatch.setenv("USAGE_HOOK", str(hook))
+    (tmp_path / "cases.txt").write_text("re2-ob-0001\n")
+    main(["--arm", "t", "--model", "fake/m", "--tasks", str(TASKS), "--cases", str(tmp_path / "cases.txt"),
+          "--out", str(tmp_path / "run")], completion=fake_completion)
+    assert seen.read_text() == "xxx"
 
 
 def test_hide_truth_also_removes_the_database_twin():

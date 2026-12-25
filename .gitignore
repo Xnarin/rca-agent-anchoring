@@ -6,3 +6,8 @@ runs/
 # 비밀
 .env
 __pycache__/
+# RCAEval이 내려받은 원본 데이터
+data/
+.venv/
+*.egg-info/
+build/

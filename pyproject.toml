@@ -1,0 +1,24 @@
+[project]
+name = "context-rca"
+version = "1.0.0"
+description = "순위 도구가 틀려도 버티는 장애 원인 분석 AI Agent"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "RCAEval[agent] @ git+https://github.com/phamquiluan/RCAEval@1.12.3",
+    "pyarrow",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["context_rca"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

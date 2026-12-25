@@ -1,15 +1,14 @@
 """3주차 조건과 장치 (API 없음): 미끼 숨김, 순위 없음(C1), 개요 도구(M0), 누락 안내(M1)."""
 import json
-from pathlib import Path
 from types import SimpleNamespace as NS
 
 import pytest
 
 from RCAEval.agent import prompt, react, toolkit
 from RCAEval.benchmark.scoring import to_service
-from context_rca.run import OMISSION_TEXT, OVERVIEW_TEXT, REVIEW_TEXT, arm_prompt, main, pick_decoys, rewrite_rankings, hide_truth
+from context_rca.run import OMISSION_TEXT, OVERVIEW_TEXT, REVIEW_TEXT, arm_prompt, main, pick_decoys, rewrite_rankings
+from sample import ROOT
 
-ROOT = Path(__file__).resolve().parents[1] / "agent_tasks"
 TASKS = ROOT / "re2-ob"
 CASE = "re2-ob-0033"  # 정답 checkoutservice
 
