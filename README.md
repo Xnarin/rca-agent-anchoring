@@ -1,7 +1,9 @@
 # 도구가 틀려도 버티는 장애 분석 AI Agent
 
-장애 원인을 찾는 AI Agent는 통계 도구가 준 순위에 끌려갑니다. 순위에서 정답이 빠지자 정답률이 93%에서 28%로 떨어졌습니다.
-**모델은 그대로 두고 Agent가 일하는 방식을 바꿔 94%까지 끌어올렸습니다.**
+[![tests](https://github.com/Xnarin/rca-agent-anchoring/actions/workflows/test.yml/badge.svg)](https://github.com/Xnarin/rca-agent-anchoring/actions/workflows/test.yml)
+
+장애 원인을 찾는 AI Agent는 이상 탐지 도구가 준 순위에 끌려갑니다. 순위에서 정답이 빠지자 정답률이 93%에서 28%로 떨어졌습니다.
+이미 쓰고 있어 뺄 수 없는 도구가 틀려도 버티도록, **모델은 그대로 두고 Agent가 일하는 방식을 바꿔 94%까지 끌어올렸습니다.**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
@@ -11,10 +13,11 @@
 <sub>한 칸이 한 문제입니다. 순위에서 정답이 빠진 상황에서 개발에 쓰지 않은 477문제를 세 번씩 풀고, 두 번 이상 맞힌 문제를 칠했습니다.</sub>
 
 <table>
-<tr><td nowrap><b>한 일</b></td><td>Agent의 약점 측정, 원인 분석, 도구와 지시문 설계, 성능 검증</td></tr>
-<tr><td nowrap><b>기술</b></td><td>Python, LiteLLM, Claude Haiku 5.5, pytest</td></tr>
-<tr><td nowrap><b>데이터</b></td><td><a href="https://github.com/phamquiluan/RCAEval">RCAEval</a>: 마이크로서비스 시스템 3종의 장애 735건</td></tr>
-<tr><td nowrap><b>기간</b></td><td>2026년 12월, 개인 프로젝트</td></tr>
+<tr><td nowrap><b>직접 정한 것</b></td><td>모델 대신 Agent의 구조를 고치는 방향, 90문제에서 735문제로 실험 확대, 고치기·고르기·시험용 문제 분리, 합격 기준과 버릴 방법의 최종 결정</td></tr>
+<tr><td nowrap><b>새로 만든 것</b></td><td>순위를 조작하는 실험 장치, 전체 현황 도구와 지시문, 호출별 토큰·비용 기록, 통계 검정과 자동 판정</td></tr>
+<tr><td nowrap><b>가져다 쓴 것</b></td><td><a href="https://github.com/phamquiluan/RCAEval">RCAEval</a>의 Agent 기본 구조와 도구 8종, 장애 데이터 735건(시스템 3종), 채점기</td></tr>
+<tr><td nowrap><b>AI에게 맡긴 것</b></td><td>Claude Code로 코드와 문서 작성, 실험 실행, 분석과 개선안 초안</td></tr>
+<tr><td nowrap><b>기술, 기간</b></td><td>Python, LiteLLM, Claude Haiku 5.5, pytest. 2026년 12월, 개인 프로젝트</td></tr>
 </table>
 
 ## 문제: 틀린 순위는 없는 것보다 나빴습니다
@@ -74,6 +77,17 @@
 - **"LLM 없이 계산만 하면?"** 시험 전에 정한 규칙은 69%, 더 다듬은 규칙은 77%였습니다.
 - **비용은** 문제당 약 $0.004입니다. 기존의 1.6\~2.2배지만 여전히 1센트가 안 됩니다.
 
+### 일부러 망가뜨리지 않아도 도움이 되나?
+
+순위를 건드리지 않고 푼 시험 결과를, 정답이 원래 순위의 어디에 있었는지로 나눠 봤습니다.
+
+| 순위에서 정답의 위치 | 문제 수 | 기존 | 순위 도구 빼기 | 최종 방식 |
+|---|---:|---:|---:|---:|
+| 1\~3번째 줄 | 434 | 97% | 88% | 99% |
+| 4번째 줄 이하 | 43 | 54% | 74% | **78%** |
+
+원래부터 순위가 많이 틀린 문제에서도 최종 방식이 더 많이 맞혔습니다. 다만 43문제뿐이고 시험이 끝난 뒤에 나눠 본 결과라 **참고용입니다.** 최종 시험과 같은 검정으로는 통계 기준을 넘지 못했습니다(p = 0.086).
+
 ### 그 도구를 빼면 되지 않나?
 
 **뺄 수 있다면 빼는 편이 더 단순합니다.** 위 그림의 87%는 추론 강도가 낮을 때의 값입니다. 추론 강도를 맞춰 다시 재 보니 차이가 거의 없었습니다.
@@ -100,32 +114,27 @@
 
 ## 한계
 
-- **일부러 도구를 망가뜨린 시험입니다.** 원래 순위에서 정답이 20위 밖으로 밀린 경우는 258문제 중 2개뿐이었습니다.
+- **일부러 도구를 망가뜨린 시험입니다.** 원래 순위에서 정답이 20위 밖으로 밀린 경우는 735문제 중 11개뿐이었습니다.
 - **처음 보는 시스템에서는 확인하지 않았습니다.** 시험 문제는 새것이지만 시스템 3종은 같습니다.
 - **네트워크 패킷 손실에 약합니다.** 순위에서 정답이 빠지면 75%로, 순위 도구를 뺀 것(79%)보다 낮습니다.
 
 ## 직접 해 보기
 
-Python 3.13과 [uv](https://docs.astral.sh/uv/)가 필요합니다. 데이터는 RCAEval이 내려받으며, 아래 예시에는 약 8GB가 듭니다.
+[uv](https://docs.astral.sh/uv/)만 있으면 됩니다. 테스트는 가짜 LLM과 가짜 데이터를 써서 API 키도, 데이터도 필요 없습니다.
 
 ```bash
-git clone --branch 1.12.3 https://github.com/phamquiluan/RCAEval
-# 이 저장소를 context-rca 폴더로 받은 뒤
-cd context-rca
-uv venv --python 3.13
-uv pip install -e "../RCAEval[agent]" pyarrow pytest
-
-uv run rcaeval-agent export --dataset re2-ob --out agent_tasks
-uv run python scripts/split.py agent_tasks/re2-ob.answers.jsonl splits
-uv run python -m pytest tests -q     # 가짜 LLM을 써서 API 키가 필요 없음. 다른 데이터셋이 필요한 2개는 건너뜀
+git clone https://github.com/Xnarin/rca-agent-anchoring
+cd rca-agent-anchoring
+uv run pytest -q
 ```
 
 <details>
 <summary>위의 이메일 서비스 문제를 두 방식으로 풀어 보기 (API 키 필요, 1센트 미만)</summary>
 
-`.env`에 `ANTHROPIC_API_KEY`를 넣고 실행합니다.
+`.env`에 `ANTHROPIC_API_KEY`를 넣고 실행합니다. 데이터는 RCAEval이 내려받으며 약 8GB가 듭니다.
 
 ```bash
+uv run rcaeval-agent export --dataset re2-ob --out agent_tasks
 # 기존 방식
 uv run python -m context_rca.run --arm before --model anthropic/claude-haiku-5-5 --reasoning-effort low --hide-truth --decoys 2 --cases examples/case.txt --out runs/before/re2-ob
 # 최종 방식
@@ -143,17 +152,20 @@ uv run python scripts/show_trace.py runs/after/re2-ob
 데이터셋 9개가 모두 필요합니다. 가장 큰 `re2-tt`는 푼 뒤 약 22GB입니다.
 
 ```bash
+uv run rcaeval-agent export --dataset re2-ob --out agent_tasks
+uv run python scripts/split.py agent_tasks/re2-ob.answers.jsonl splits
 for ds in re1-ob re1-ss re1-tt re2-ss re2-tt re3-ob re3-ss re3-tt; do
   uv run rcaeval-agent export --dataset $ds --out agent_tasks
   uv run python scripts/split_groups.py agent_tasks/$ds.answers.jsonl splits/$ds
 done
-grep -v RCAEval frozen.sha256 | sha256sum -c -                       # 고정한 코드인지 확인
+git checkout eval-frozen                                # 시험 때의 코드
+grep -v RCAEval frozen.sha256 | sha256sum -c -          # 고정한 코드인지 확인
 uv run python scripts/week3.py eval                     # 계획과 예상 비용만 출력 (넉넉히 잡아 약 $44)
 uv run python scripts/week3.py eval --go                # 실제로 실행
 uv run python scripts/compare.py --root runs/w5 --split eval
 ```
 
-`frozen.sha256`에는 RCAEval 파일 6개도 들어 있습니다. 줄바꿈이 CRLF인 Windows 사본의 값이라, 다른 환경에서는 버전(1.12.3)으로 확인합니다.
+시험 때의 코드는 `eval-frozen` 태그에 그대로 있습니다. 그 뒤에는 설치 파일과 자동 테스트를 더하고 결과에 영향이 없는 버그 두 개를 고쳤습니다. `frozen.sha256`에는 RCAEval 파일 6개도 들어 있습니다. 줄바꿈이 CRLF인 Windows 사본의 값이라, 다른 환경에서는 버전(1.12.3)으로 확인합니다.
 
 </details>
 
@@ -165,10 +177,11 @@ uv run python scripts/compare.py --root runs/w5 --split eval
 | [scripts/compare.py](scripts/compare.py) | 채점, 통계 검정, 합격 판정 |
 | [scripts/week3.py](scripts/week3.py) | 단계별 실험 실행. `--go`를 붙여야 API를 씀 |
 | [scripts/no_ranking.py](scripts/no_ranking.py) | 순위 도구를 뺀 추가 비교. 실행과 채점 |
-| [tests/](tests) | 정답이 Agent에게 새지 않는지 등을 확인 |
+| [scripts/eval_extra.py](scripts/eval_extra.py) | 시스템별, 장애별, 원래 순위별로 나눠 본 결과 |
+| [tests/](tests) | 정답이 Agent에게 새지 않는지 등을 확인. 올릴 때마다 자동으로 실행 |
 | [splits/](splits), [results/](results) | 문제를 나눈 목록과 최종 결과 |
 
-Agent의 기본 구조와 도구 8종, 데이터, 채점기는 [RCAEval](https://github.com/phamquiluan/RCAEval)(MIT)의 것을 고치지 않고 감싸서 썼습니다. 코드 작성에는 Claude Code를 사용했습니다.
+RCAEval의 코드는 고치지 않고 감싸서 썼습니다. 이 저장소와 RCAEval의 코드는 모두 [MIT 라이선스](LICENSE)입니다.
 
 ## 더 읽기
 

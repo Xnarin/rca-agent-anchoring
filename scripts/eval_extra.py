@@ -2,10 +2,11 @@
 
     python scripts/eval_extra.py
 """
+import json
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
-from compare import DATASETS, ENDPOINTS, ROOT, RULES, compare, dev, jsonl, load
+from compare import DATASETS, ENDPOINTS, ROOT, RULES, compare, dev, jsonl, load, rankings, to_service
 
 ARMS = ["d0-main", "d0-nat", "c1", "c2-main", "m0hv2-main", "m0hv2-nat"]
 truth, combo = {}, {}
@@ -42,3 +43,21 @@ for title, pick in (("시스템별", 0), ("장애별", 2)):
     print(f"\n{title} AC@1\n  {'':8} {'n':>3} " + " ".join(f"{a:>10}" for a in arms))
     for g, ks in sorted(groups.items(), key=lambda x: -len(x[1])):
         print(f"  {g:8} {len(ks):3} " + " ".join(f"{rate(arms[a], ks):10.2f}" for a in arms))
+
+# 순위를 건드리지 않은 자연 조건을, 메트릭 순위에서 정답이 처음 나오는 줄로 나눈다. 결과를 본 뒤에 정한 구분이다
+full, position = rankings([(*k, "metrics") for k in truth]), {}
+for k in truth:
+    names = [to_service(r["name"]) for r in full[(*k, "metrics")]["ranked"]]
+    position[k] = names.index(truth[k]) + 1 if truth[k] in names else 999
+print("\n정답의 원래 순위별 AC@1 (자연 조건, 탐색적)")
+out = {"beyond_20": sum(p > 20 for p in position.values())}
+for name, lo, hi in (("1", 1, 1), ("2-3", 2, 3), ("4+", 4, 999)):
+    ks = [k for k in truth if lo <= position[k] <= hi]
+    row = out[name] = {"n": len(ks), **{a: rate(arms[a], ks) for a in ("d0-nat", "c1", "m0hv2-nat")}}
+    for b in ("d0-nat", "c1"):
+        row[f"m0hv2-nat - {b}"] = r = compare(arms["m0hv2-nat"], arms[b], ks, combo)
+        row[b + " 구간"] = f"{r['diff']:+.3f} [{r['lo']:+.3f}, {r['hi']:+.3f}] p={r['p']:.4f}"
+    print(f"  {name:4} {len(ks):3}문제  기존 {row['d0-nat']:.3f}  순위 없음 {row['c1']:.3f}  최종 {row['m0hv2-nat']:.3f}"
+          f"  최종-기존 {row.pop('d0-nat 구간')}  최종-순위 없음 {row.pop('c1 구간')}")
+print(f"  20위 밖 {out['beyond_20']}문제")
+(ROOT / "results/natural_rank.json").write_text(json.dumps(out, indent=1, ensure_ascii=False, default=float), encoding="utf-8")
