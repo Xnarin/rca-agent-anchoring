@@ -1,0 +1,8 @@
+# 데이터와 정답: 절대 올리지 않는다
+agent_tasks/
+*.answers.jsonl
+# 실행 결과 (요약만 따로 커밋)
+runs/
+# 비밀
+.env
+__pycache__/
