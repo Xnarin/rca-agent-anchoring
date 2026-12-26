@@ -36,6 +36,7 @@ for name, a, b, margin in ENDPOINTS:
     print(f"  {name:5} {a} - {b}: {r['diff']:+.3f} [{r['lo']:+.3f}, {r['hi']:+.3f}] p={r['p']:.4f}")
 print("  AC@1:", {a: round(rate(arms[a], fresh), 3) for a in arms})
 
+groups_out = {}
 for title, pick in (("시스템별", 0), ("장애별", 2)):
     groups = defaultdict(list)
     for k in truth:
@@ -43,6 +44,9 @@ for title, pick in (("시스템별", 0), ("장애별", 2)):
     print(f"\n{title} AC@1\n  {'':8} {'n':>3} " + " ".join(f"{a:>10}" for a in arms))
     for g, ks in sorted(groups.items(), key=lambda x: -len(x[1])):
         print(f"  {g:8} {len(ks):3} " + " ".join(f"{rate(arms[a], ks):10.2f}" for a in arms))
+        groups_out.setdefault(title, {})[g] = {"n": len(ks), **{a: rate(arms[a], ks) for a in arms}}
+groups_out["겹치는 조합 제외"] = {"n": len(fresh), **{a: rate(arms[a], fresh) for a in arms}}
+(ROOT / "results/breakdown.json").write_text(json.dumps(groups_out, indent=1, ensure_ascii=False), encoding="utf-8")
 
 # 순위를 건드리지 않은 자연 조건을, 메트릭 순위에서 정답이 처음 나오는 줄로 나눈다. 결과를 본 뒤에 정한 구분이다
 full, position = rankings([(*k, "metrics") for k in truth]), {}

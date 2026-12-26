@@ -1,4 +1,4 @@
-"""3주차 설계 점검: 이미 있는 Haiku D0 기록만 쓴다. API 호출 없음.
+"""고치기 전 설계 점검: 이미 있는 Haiku D0 기록만 쓴다. API 호출 없음.
 
     python scripts/design_checks.py     # 표 + runs/design_checks.json
 

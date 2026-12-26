@@ -1,4 +1,4 @@
-"""3주차 조건과 장치 (API 없음): 미끼 숨김, 순위 없음(C1), 개요 도구(M0), 누락 안내(M1)."""
+"""고치기에서 만든 조건과 장치 (API 없음): 미끼 숨김, 순위 없음(C1), 개요 도구(M0), 누락 안내(M1)."""
 import json
 from types import SimpleNamespace as NS
 

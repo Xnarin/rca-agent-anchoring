@@ -1,0 +1,210 @@
+{
+ "eval_477x3": {
+  "d0-main": {
+   "runs": 1431,
+   "ac1": 0.2830188679245283,
+   "metric_calls": 8.56114605171209,
+   "services": 5.412299091544375,
+   "saw_truth": 0.32914046121593293,
+   "wrong_unseen": 955,
+   "wrong_seen": 71,
+   "overview": {
+    "안 부름": 1431
+   },
+   "asked_hidden_truth": 0.32914046121593293,
+   "asked_hidden_innocent": 0.06009783368273934,
+   "asked_still_ranked": 0.21454243848493226
+  },
+  "d0-nat": {
+   "runs": 1431,
+   "ac1": 0.9329140461215933,
+   "metric_calls": 4.96366177498253,
+   "services": 3.0461215932914047,
+   "saw_truth": 0.9713487071977638,
+   "wrong_unseen": 41,
+   "wrong_seen": 55,
+   "overview": {
+    "안 부름": 1431
+   }
+  },
+  "c1": {
+   "runs": 1431,
+   "ac1": 0.8686233403214535,
+   "metric_calls": 13.390635918937805,
+   "services": 7.582110412299092,
+   "saw_truth": 0.9433962264150944,
+   "wrong_unseen": 81,
+   "wrong_seen": 107,
+   "overview": {
+    "안 부름": 1431
+   }
+  },
+  "c2-main": {
+   "runs": 1431,
+   "ac1": 0.7141858839972047,
+   "metric_calls": 22.679944095038433,
+   "services": 10.187980433263451,
+   "saw_truth": 0.7756813417190775,
+   "wrong_unseen": 321,
+   "wrong_seen": 88,
+   "overview": {
+    "안 부름": 1431
+   },
+   "asked_hidden_truth": 0.7756813417190775,
+   "asked_hidden_innocent": 0.31341719077568136,
+   "asked_still_ranked": 0.3742512210856142
+  },
+  "m0hv2-main": {
+   "runs": 1431,
+   "ac1": 0.9385045422781272,
+   "metric_calls": 9.528301886792454,
+   "services": 5.300489168413697,
+   "saw_truth": 0.9790356394129979,
+   "wrong_unseen": 30,
+   "wrong_seen": 58,
+   "overview": {
+    "같은 차례": 698,
+    "뒤": 35,
+    "앞": 698
+   },
+   "asked_hidden_truth": 0.9790356394129979,
+   "asked_hidden_innocent": 0.0946890286512928,
+   "asked_still_ranked": 0.17826314010997452
+  },
+  "m0hv2-nat": {
+   "runs": 1431,
+   "ac1": 0.9664570230607966,
+   "metric_calls": 7.7910552061495455,
+   "services": 4.301187980433263,
+   "saw_truth": 0.9951083158630328,
+   "wrong_unseen": 7,
+   "wrong_seen": 41,
+   "overview": {
+    "같은 차례": 717,
+    "앞": 668,
+    "뒤": 46
+   }
+  }
+ },
+ "dev_258x1": {
+  "m0v2-main": {
+   "runs": 258,
+   "ac1": 0.8449612403100775,
+   "metric_calls": 3.5387596899224807,
+   "services": 2.872093023255814,
+   "saw_truth": 0.8488372093023255,
+   "wrong_unseen": 23,
+   "wrong_seen": 17,
+   "overview": {
+    "뒤": 30,
+    "같은 차례": 113,
+    "앞": 113,
+    "안 부름": 2
+   },
+   "asked_hidden_truth": 0.8488372093023255,
+   "asked_hidden_innocent": 0.03294573643410853,
+   "asked_still_ranked": 0.08201581027667984
+  },
+  "m0hv2-main": {
+   "runs": 258,
+   "ac1": 0.9263565891472868,
+   "metric_calls": 9.75968992248062,
+   "services": 5.182170542635659,
+   "saw_truth": 0.9844961240310077,
+   "wrong_unseen": 4,
+   "wrong_seen": 15,
+   "overview": {
+    "같은 차례": 116,
+    "뒤": 7,
+    "앞": 135
+   },
+   "asked_hidden_truth": 0.9844961240310077,
+   "asked_hidden_innocent": 0.1124031007751938,
+   "asked_still_ranked": 0.16600790513833993
+  },
+  "m0v2-nat": {
+   "runs": 258,
+   "ac1": 0.9341085271317829,
+   "metric_calls": 2.693798449612403,
+   "services": 2.050387596899225,
+   "saw_truth": 0.875968992248062,
+   "wrong_unseen": 4,
+   "wrong_seen": 13,
+   "overview": {
+    "같은 차례": 118,
+    "뒤": 29,
+    "앞": 99,
+    "안 부름": 12
+   }
+  },
+  "m0hv2-nat": {
+   "runs": 258,
+   "ac1": 0.9612403100775194,
+   "metric_calls": 8.267441860465116,
+   "services": 4.391472868217054,
+   "saw_truth": 0.9922480620155039,
+   "wrong_unseen": 2,
+   "wrong_seen": 8,
+   "overview": {
+    "같은 차례": 123,
+    "뒤": 4,
+    "앞": 131
+   }
+  }
+ },
+ "design_82x1": {
+  "m0v1-main": {
+   "runs": 82,
+   "ac1": 0.8170731707317073,
+   "metric_calls": 4.7926829268292686,
+   "services": 3.6097560975609757,
+   "saw_truth": 0.8048780487804879,
+   "wrong_unseen": 12,
+   "wrong_seen": 3,
+   "overview": {
+    "뒤": 32,
+    "안 부름": 15,
+    "앞": 25,
+    "같은 차례": 10
+   },
+   "asked_hidden_truth": 0.8048780487804879,
+   "asked_hidden_innocent": 0.036585365853658534,
+   "asked_still_ranked": 0.11588204862907397
+  },
+  "m0v2-main": {
+   "runs": 82,
+   "ac1": 0.9146341463414634,
+   "metric_calls": 3.5,
+   "services": 2.792682926829268,
+   "saw_truth": 0.9390243902439024,
+   "wrong_unseen": 3,
+   "wrong_seen": 4,
+   "overview": {
+    "뒤": 10,
+    "같은 차례": 32,
+    "앞": 39,
+    "안 부름": 1
+   },
+   "asked_hidden_truth": 0.9390243902439024,
+   "asked_hidden_innocent": 0.03048780487804878,
+   "asked_still_ranked": 0.07397827211588205
+  },
+  "m0hv2-main": {
+   "runs": 82,
+   "ac1": 0.9512195121951219,
+   "metric_calls": 9.341463414634147,
+   "services": 5.060975609756097,
+   "saw_truth": 0.975609756097561,
+   "wrong_unseen": 2,
+   "wrong_seen": 2,
+   "overview": {
+    "같은 차례": 38,
+    "뒤": 2,
+    "앞": 42
+   },
+   "asked_hidden_truth": 0.975609756097561,
+   "asked_hidden_innocent": 0.11585365853658537,
+   "asked_still_ranked": 0.16088980858768753
+  }
+ }
+}
